@@ -46,13 +46,20 @@ def load_records(blob: bytes) -> list[dict]:
     """自動辨識 zip / json / csv。"""
     if blob[:2] == b"PK":
         with zipfile.ZipFile(io.BytesIO(blob)) as z:
-            name = next(n for n in z.namelist() if n.lower().endswith((".json", ".csv")))
+            names = z.namelist()
+            name = next(
+                (n for n in names if not n.endswith("/") and n.lower().endswith((".json", ".csv"))),
+                None,
+            )
+            if not name:
+                raise ValueError(f"ZIP 內找不到 .json 或 .csv 檔，實際內容：{names}")
             return load_records(z.read(name))
     text = _decode(blob).lstrip()
     if text.startswith(("[", "{")):
         data = json.loads(text)
         return data if isinstance(data, list) else next(v for v in data.values() if isinstance(v, list))
     return list(csv.DictReader(io.StringIO(text)))
+
 
 
 def build(records: list[dict], db_path: Path) -> int:
