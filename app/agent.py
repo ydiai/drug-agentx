@@ -1,10 +1,10 @@
-"""對話入口：指令 → 快速比對 → Claude tool-use Agent。圖片 → OCR → 自動比對。"""
+"""對話入口：指令 → 快速比對 → Groq tool-use Agent。圖片 → OCR → 自動比對。"""
 from __future__ import annotations
 
 import json
 import logging
 
-import anthropic
+from groq import Groq
 
 from .cards import DISCLAIMER, compare_text, drug_card
 from .compare import CompareResult, analyze, split_names
@@ -33,21 +33,57 @@ SYSTEM_PROMPT = """你是台灣的「藥品查詢小幫手」，對象是一般�
 
 TOOLS = [
     {
-        "name": "search_by_symptom",
-        "description": "用標準化的症狀/適應症關鍵詞反查藥品（資料來源：食藥署許可證的適應症欄位）。terms 請用 2-4 個簡短的中文醫學用語，例如 ['咳嗽','化痰','喉嚨痛']。",
-        "input_schema": {"type": "object", "properties": {"terms": {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": 5}},
-                         "required": ["terms"]},
+        "type": "function",
+        "function": {
+            "name": "search_by_symptom",
+            "description": (
+                "用標準化的症狀/適應症關鍵詞反查藥品（資料來源：食藥署許可證的適應症欄位）。"
+                "terms 請用 2-4 個簡短的中文醫學用語，例如 ['咳嗽','化痰','喉嚨痛']。"
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "terms": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                        "minItems": 1,
+                        "maxItems": 5,
+                    }
+                },
+                "required": ["terms"],
+            },
+        },
     },
     {
-        "name": "get_drug_card",
-        "description": "查單一藥品的白話重點：成分、用途、飯前飯後、能否磨粉、禁忌。name 可為廠牌名、學名、俗稱或許可證字號。",
-        "input_schema": {"type": "object", "properties": {"name": {"type": "string"}}, "required": ["name"]},
+        "type": "function",
+        "function": {
+            "name": "get_drug_card",
+            "description": "查單一藥品的白話重點：成分、用途、飯前飯後、能否磨粉、禁忌。name 可為廠牌名、學名、俗稱或許可證字號。",
+            "parameters": {
+                "type": "object",
+                "properties": {"name": {"type": "string"}},
+                "required": ["name"],
+            },
+        },
     },
     {
-        "name": "compare_drugs",
-        "description": "一次比對 2~10 種藥，找出重複用藥與交互作用。",
-        "input_schema": {"type": "object", "properties": {"names": {"type": "array", "items": {"type": "string"}, "minItems": 2, "maxItems": 10}},
-                         "required": ["names"]},
+        "type": "function",
+        "function": {
+            "name": "compare_drugs",
+            "description": "一次比對 2~10 種藥，找出重複用藥與交互作用。",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "names": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                        "minItems": 2,
+                        "maxItems": 10,
+                    }
+                },
+                "required": ["names"],
+            },
+        },
     },
 ]
 
@@ -75,11 +111,19 @@ class Assistant:
             rows = self.db.search_indication(args.get("terms", []), limit=8)
             if not rows:
                 return "資料庫中查無符合的藥品。請建議使用者描述得更具體，或直接就醫/詢問藥師。"
-            return json.dumps([{
-                "name": r["name_zh"], "ingredients": r["ingredient_list"],
-                "type": "非處方" if r["otc"] else "需醫師處方/指示",
-                "indication": (r["indication"] or "")[:100], "form": r["form"],
-            } for r in rows], ensure_ascii=False)
+            return json.dumps(
+                [
+                    {
+                        "name": r["name_zh"],
+                        "ingredients": r["ingredient_list"],
+                        "type": "非處方" if r["otc"] else "需醫師處方/指示",
+                        "indication": (r["indication"] or "")[:100],
+                        "form": r["form"],
+                    }
+                    for r in rows
+                ],
+                ensure_ascii=False,
+            )
         if name == "get_drug_card":
             d = self.db.resolve(args.get("name", ""))
             return drug_card(d, style) if d else "查無此藥。可能是拼字不同，請使用者提供藥袋照片或完整名稱。"
@@ -90,26 +134,67 @@ class Assistant:
     # ------------ Agent 迴圈 ------------
     def ask_llm(self, uid: str, text: str, style: str) -> str:
         s = get_settings()
-        client = anthropic.Anthropic(api_key=s.anthropic_api_key)
-        messages = store.history(uid) + [{"role": "user", "content": text}]
+        client = Groq(api_key=s.groq_api_key)
+        messages: list[dict] = (
+            [{"role": "system", "content": SYSTEM_PROMPT}]
+            + store.history(uid)
+            + [{"role": "user", "content": text}]
+        )
         reply = ""
         for _ in range(6):
-            resp = client.messages.create(model=s.model, max_tokens=1500, system=SYSTEM_PROMPT,
-                                          tools=TOOLS, messages=messages)
-            if resp.stop_reason != "tool_use":
-                reply = "".join(b.text for b in resp.content if b.type == "text").strip()
+            resp = client.chat.completions.create(
+                model=s.model,
+                max_tokens=1500,
+                messages=messages,
+                tools=TOOLS,
+                tool_choice="auto",
+            )
+            msg = resp.choices[0].message
+            tool_calls = msg.tool_calls or []
+            if not tool_calls:
+                reply = (msg.content or "").strip()
                 break
-            messages.append({"role": "assistant", "content": resp.content})
-            results = []
-            for b in resp.content:
-                if b.type == "tool_use":
-                    try:
-                        out = self.run_tool(b.name, b.input, style)
-                    except Exception:  # 工具錯誤不能讓整個對話掛掉
-                        log.exception("tool %s failed", b.name)
-                        out = "工具執行失敗，請稍後再試。"
-                    results.append({"type": "tool_result", "tool_use_id": b.id, "content": out})
-            messages.append({"role": "user", "content": results})
+
+            messages.append(
+                {
+                    "role": "assistant",
+                    "content": msg.content or "",
+                    "tool_calls": [
+                        {
+                            "id": tc.id,
+                            "type": "function",
+                            "function": {
+                                "name": tc.function.name,
+                                "arguments": tc.function.arguments,
+                            },
+                        }
+                        for tc in tool_calls
+                    ],
+                }
+            )
+
+            for tc in tool_calls:
+                fn_name = tc.function.name
+                try:
+                    args = json.loads(tc.function.arguments or "{}")
+                    if not isinstance(args, dict):
+                        args = {}
+                except json.JSONDecodeError:
+                    log.warning("invalid tool arguments for %s: %s", fn_name, tc.function.arguments)
+                    args = {}
+                try:
+                    out = self.run_tool(fn_name, args, style)
+                except Exception:  # 工具錯誤不能讓整個對話掛掉
+                    log.exception("tool %s failed", fn_name)
+                    out = "工具執行失敗，請稍後再試。"
+                messages.append(
+                    {
+                        "role": "tool",
+                        "tool_call_id": tc.id,
+                        "content": out,
+                    }
+                )
+
         reply = reply or "抱歉，我這次沒有整理出答案，請換個方式再問一次。"
         store.push(uid, "user", text)
         store.push(uid, "assistant", reply)
@@ -123,8 +208,11 @@ class Assistant:
             return "已清除你的藥品清單與對話紀錄。"
         if t in ("清單", "我的藥", "藥品清單"):
             b = store.basket(uid)
-            return ("目前清單：\n- " + "\n- ".join(b) + "\n\n輸入「比對」開始檢查，或繼續拍照/輸入加入藥品。") if b else \
-                   "清單是空的。拍藥袋照片或輸入「加入 藥名」即可新增。"
+            return (
+                ("目前清單：\n- " + "\n- ".join(b) + "\n\n輸入「比對」開始檢查，或繼續拍照/輸入加入藥品。")
+                if b
+                else "清單是空的。拍藥袋照片或輸入「加入 藥名」即可新增。"
+            )
         if t.startswith(("加入", "+")):
             names = split_names(t.lstrip("加入+ ").strip())
             b = store.add(uid, names)
@@ -143,8 +231,8 @@ class Assistant:
                 store.add(uid, names)
                 return compare_text(self.compare(names), style)
 
-        if not get_settings().anthropic_api_key:
-            return "（系統尚未設定 ANTHROPIC_API_KEY，只能使用逗號列出藥名的比對功能）"
+        if not get_settings().groq_api_key:
+            return "（系統尚未設定 GROQ_API_KEY，只能使用逗號列出藥名的比對功能）"
         return self.ask_llm(uid, t, style) + f"\n\n{DISCLAIMER}"
 
     def handle_image(self, uid: str, image: bytes, style: str = "line") -> str:
@@ -172,4 +260,9 @@ class Assistant:
         basket = store.basket(uid)
         if len(basket) >= 2:
             return head + "\n\n" + compare_text(self.compare(basket), style)
-        return head + "\n\n" + drug_card(resolved[0], style) + f"\n\n{DISCLAIMER}\n（再拍一張或輸入「加入 藥名」，我就能幫你比對重複用藥。）"
+        return (
+            head
+            + "\n\n"
+            + drug_card(resolved[0], style)
+            + f"\n\n{DISCLAIMER}\n（再拍一張或輸入「加入 藥名」，我就能幫你比對重複用藥。）"
+        )
