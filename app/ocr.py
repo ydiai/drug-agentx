@@ -1,4 +1,4 @@
-"""藥袋/藥盒/處方箋 OCR：用 Claude 視覺讀出藥名，再回資料庫比對。
+"""藥袋/藥盒/處方箋 OCR：用 Groq 視覺模型讀出藥名，再回資料庫比對。
 
 注意：這裡只讀「文字」。不做藥丸外觀（顏色/刻字）辨識，因為可靠度不足、辨錯有風險。
 """
@@ -6,11 +6,14 @@ from __future__ import annotations
 
 import base64
 import json
+import logging
 import re
 
-import anthropic
+from groq import Groq
 
 from .config import get_settings
+
+log = logging.getLogger("drug-agent.ocr")
 
 OCR_PROMPT = """這是藥袋、藥盒、仿單或處方箋的照片。請只擷取照片上「清楚可見」的藥品資訊，不要猜測。
 輸出純 JSON（不要 markdown、不要解釋）：
@@ -24,7 +27,8 @@ def _extract_json(text: str) -> dict:
     if not m:
         return {"items": [], "legible": False, "note": "無法解析辨識結果"}
     try:
-        return json.loads(m.group(0))
+        data = json.loads(m.group(0))
+        return data if isinstance(data, dict) else {"items": [], "legible": False, "note": "無法解析辨識結果"}
     except json.JSONDecodeError:
         return {"items": [], "legible": False, "note": "無法解析辨識結果"}
 
@@ -43,15 +47,53 @@ def sniff_media_type(data: bytes) -> str:
 
 def read_drug_image(image_bytes: bytes) -> dict:
     s = get_settings()
-    client = anthropic.Anthropic(api_key=s.anthropic_api_key)
-    msg = client.messages.create(
-        model=s.ocr_model,
-        max_tokens=1500,
-        messages=[{"role": "user", "content": [
-            {"type": "image", "source": {"type": "base64", "media_type": sniff_media_type(image_bytes),
-                                         "data": base64.b64encode(image_bytes).decode()}},
-            {"type": "text", "text": OCR_PROMPT},
-        ]}],
-    )
-    text = "".join(b.text for b in msg.content if b.type == "text")
+    if not s.groq_api_key:
+        return {"items": [], "legible": False, "note": "尚未設定 GROQ_API_KEY"}
+
+    media_type = sniff_media_type(image_bytes)
+    b64_data = base64.b64encode(image_bytes).decode()
+    client = Groq(api_key=s.groq_api_key)
+
+    messages = [
+        {
+            "role": "user",
+            "content": [
+                {
+                    "type": "image_url",
+                    "image_url": {
+                        "url": f"data:{media_type};base64,{b64_data}",
+                    },
+                },
+                {"type": "text", "text": OCR_PROMPT},
+            ],
+        }
+    ]
+
+    try:
+        try:
+            resp = client.chat.completions.create(
+                model=s.ocr_model,
+                max_tokens=1500,
+                messages=messages,
+                response_format={"type": "json_object"},
+            )
+        except Exception:
+            resp = client.chat.completions.create(
+                model=s.ocr_model,
+                max_tokens=1500,
+                messages=messages,
+            )
+    except Exception:
+        log.exception("groq vision ocr failed")
+        return {"items": [], "legible": False, "note": "影像辨識服務暫時無法使用"}
+
+    content = resp.choices[0].message.content if resp.choices else ""
+    if isinstance(content, list):
+        text = "".join(
+            part.get("text", "") if isinstance(part, dict) else getattr(part, "text", "")
+            for part in content
+        )
+    else:
+        text = content or ""
+
     return _extract_json(text)
