@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 @dataclass(frozen=True)
 class Settings:
-    anthropic_api_key: str
+    groq_api_key: str
     model: str
     ocr_model: str
     db_path: Path
@@ -27,9 +27,9 @@ class Settings:
 @lru_cache
 def get_settings() -> Settings:
     e = os.environ.get
-    model = e("CLAUDE_MODEL", "claude-sonnet-5-5")
+    model = e("GROQ_MODEL", "llama-3.3-70b-versatile")
     return Settings(
-        anthropic_api_key=e("ANTHROPIC_API_KEY", ""),
+        groq_api_key=e("GROQ_API_KEY", ""),
         model=model,
         ocr_model=e("OCR_MODEL", model),
         db_path=Path(e("DRUG_DB_PATH", str(ROOT / "data" / "drugs.db"))),
@@ -43,6 +43,6 @@ def get_settings() -> Settings:
         # 設為環境變數或 GitHub repo variable DRUG_DATA_URL。
         # 選填：食藥署「藥品詳細處方成分資料集」(InfoId=43) 下載連結；設定後會取代粗略的「主成分略述」
         ingredient_data_url=e("DRUG_INGREDIENT_URL", ""),
-        drug_data_url=e("DRUG_DATA_URL") or
-        "https://data.fda.gov.tw/opendata/exportDataList.do?method=ExportData&InfoId=37&logType=4",
+        drug_data_url=e("DRUG_DATA_URL")
+        or "https://data.fda.gov.tw/opendata/exportDataList.do?method=ExportData&InfoId=37&logType=4",
     )
