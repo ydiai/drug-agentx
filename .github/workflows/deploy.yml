@@ -17,6 +17,7 @@ permissions:
 
 env:
   REGION: ${{ vars.GCP_REGION }}
+  SERVICE_NAME: ${{ vars.SERVICE_NAME || 'drug-agent' }}
   IMAGE: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/${{ vars.AR_REPO }}/drug-agent
 
 jobs:
@@ -73,14 +74,13 @@ jobs:
       - id: deploy
         uses: google-github-actions/deploy-cloudrun@v2
         with:
-          service: ${{ vars.SERVICE_NAME || 'drug-agent' }}
+          service: ${{ env.SERVICE_NAME }}
           region: ${{ vars.GCP_REGION }}
           image: ${{ env.IMAGE }}:${{ github.sha }}
           # 背景任務需要 CPU 常駐；記憶體內的使用者清單需要單一實例
           flags: --allow-unauthenticated --no-cpu-throttling --min-instances=1 --max-instances=1 --memory=512Mi --timeout=120
-          env_vars: CLAUDE_MODEL=claude-sonnet-5-5
           secrets: |
-            ANTHROPIC_API_KEY=anthropic-api-key:latest
+            GROQ_API_KEY=groq-api-key:latest
             LINE_CHANNEL_SECRET=line-channel-secret:latest
             LINE_CHANNEL_ACCESS_TOKEN=line-channel-access-token:latest
             SLACK_SIGNING_SECRET=slack-signing-secret:latest
