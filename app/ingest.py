@@ -12,6 +12,7 @@ import io
 import json
 import sqlite3
 import sys
+import time
 import zipfile
 from pathlib import Path
 
@@ -25,6 +26,10 @@ FIELD_MAP = {
     "適應症": "indication", "劑型": "form", "藥品類別": "category",
     "管制藥品分類級別": "controlled", "主成分略述": "ingredients", "用法用量": "usage",
     "製造商名稱": "maker", "申請商名稱": "applicant", "註銷狀態": "_status",
+}
+
+DEFAULT_HEADERS = {
+    "User-Agent": "Mozilla/5.0 (compatible; drug-agent-ingest/1.0)",
 }
 
 
@@ -119,12 +124,28 @@ def merge_ingredients(db_path: Path, records: list[dict], min_match: float = 0.5
     return len(hit), len(by_lic)
 
 
+def _download_bytes(url: str, timeout: float = 300.0, retries: int = 4, delay: float = 3.0) -> bytes:
+    last_exc: Exception | None = None
+    for attempt in range(1, retries + 1):
+        try:
+            with httpx.Client(timeout=timeout, follow_redirects=True, headers=DEFAULT_HEADERS) as client:
+                resp = client.get(url)
+                resp.raise_for_status()
+                if not resp.content:
+                    raise httpx.RemoteProtocolError("empty response body", request=resp.request)
+                return resp.content
+        except httpx.HTTPError as exc:
+            last_exc = exc
+            if attempt < retries:
+                time.sleep(delay * attempt)
+    assert last_exc is not None
+    raise last_exc
+
+
 def _fetch(path: str | None, url: str) -> bytes:
     if path:
         return Path(path).read_bytes()
-    resp = httpx.get(url, timeout=300, follow_redirects=True)
-    resp.raise_for_status()
-    return resp.content
+    return _download_bytes(url, timeout=300.0)
 
 
 def main() -> None:
@@ -138,9 +159,7 @@ def main() -> None:
         blob = Path(a.file).read_bytes()
     else:
         print(f"下載 {s.drug_data_url}")
-        resp = httpx.get(s.drug_data_url, timeout=300, follow_redirects=True)
-        resp.raise_for_status()
-        blob = resp.content
+        blob = _download_bytes(s.drug_data_url, timeout=300.0)
     n = build(load_records(blob), Path(a.out) if a.out else s.db_path)
     if n < 1000 and not a.file:
         sys.exit(f"只匯入 {n} 筆，資料異常，中止")
