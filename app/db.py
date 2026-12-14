@@ -39,6 +39,7 @@ class DrugDB:
         self.conn.row_factory = sqlite3.Row
         self.conn.executescript(SCHEMA)
         self._names: list[str] | None = None
+        self._resolve_cache: dict[tuple[str, bool], dict | None] = {}
 
     def count(self) -> int:
         return self.conn.execute("SELECT COUNT(*) FROM drugs").fetchone()[0]
@@ -63,13 +64,25 @@ class DrugDB:
         return [self._row(r) for r in rows]
 
     def fuzzy_names(self, q: str, n: int = 5) -> list[dict]:
+        if not q or n <= 0:
+            return []
         if self._names is None:
             self._names = [r[0] for r in self.conn.execute("SELECT DISTINCT name_zh FROM drugs WHERE name_zh != ''")]
         hits = difflib.get_close_matches(q, self._names, n=n, cutoff=0.6)
-        out: list[dict] = []
-        for h in hits:
-            out += self.search_name(h, limit=1)
-        return out
+        if not hits:
+            return []
+        placeholders = ",".join("?" for _ in hits)
+        rows = self.conn.execute(
+            f"SELECT * FROM drugs WHERE name_zh IN ({placeholders})",
+            hits,
+        ).fetchall()
+        by_name: dict[str, dict] = {}
+        for r in rows:
+            row_dict = self._row(r)
+            name = row_dict.get("name_zh") or ""
+            if name and name not in by_name:
+                by_name[name] = row_dict
+        return [by_name[h] for h in hits if h in by_name]
 
     def get(self, license_no: str) -> dict | None:
         r = self.conn.execute("SELECT * FROM drugs WHERE license_no = ?", (license_no,)).fetchone()
@@ -77,26 +90,33 @@ class DrugDB:
 
     def resolve(self, text: str, fuzzy: bool = True) -> dict | None:
         """把使用者輸入（品名/學名/俗稱/證號）解析成一筆藥品；找不到產品但是已知成分時回傳「虛擬藥品」。"""
-        text = text.strip()
-        if not text:
+        key = text.strip()
+        if not key:
             return None
+        cache_key = (key, fuzzy)
+        if cache_key in self._resolve_cache:
+            return self._resolve_cache[cache_key]
+
         kn = get_knowledge()
-        ing = kn.alias_ingredient(text)
-        hits = self.search_name(text, limit=3)
+        ing = kn.alias_ingredient(key)
+        hits = self.search_name(key, limit=3)
+        result: dict | None = None
         if hits and hits[0]["rank"] <= 2:
-            return hits[0]
-        if ing:
-            return {
-                "license_no": "", "name_zh": text, "name_en": ing, "indication": "", "form": "",
+            result = hits[0]
+        elif ing:
+            result = {
+                "license_no": "", "name_zh": key, "name_en": ing, "indication": "", "form": "",
                 "category": "", "ingredients": ing, "ingredient_list": [ing], "usage": "",
                 "virtual": True, "rank": 3,
             }
-        if hits:
-            return hits[0]
-        if not fuzzy:
-            return None
-        fz = self.fuzzy_names(text, n=1)
-        return fz[0] if fz else None
+        elif hits:
+            result = hits[0]
+        elif fuzzy:
+            fz = self.fuzzy_names(key, n=1)
+            result = fz[0] if fz else None
+
+        self._resolve_cache[cache_key] = result
+        return result
 
     # ---------- 症狀反查 ----------
     def search_indication(self, terms: list[str], limit: int = 12, otc_first: bool = True) -> list[dict]:
