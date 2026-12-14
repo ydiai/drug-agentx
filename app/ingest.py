@@ -2,7 +2,7 @@
 
 用法：
   python -m app.ingest                      # 下載 DRUG_DATA_URL
-  python -m app.ingest --file path.zip|csv|json
+  python -m app.ingest --file path.zip|csv|json|rdf
 """
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ import json
 import sqlite3
 import sys
 import time
+import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
 
@@ -42,24 +43,40 @@ def _decode(b: bytes) -> str:
     return b.decode("utf-8", errors="replace")
 
 
+def _parse_rdf_records(rdf_bytes: bytes) -> list[dict]:
+    root = ET.fromstring(_decode(rdf_bytes))
+    records: list[dict] = []
+    for elem in root.iter():
+        fields: dict[str, str] = {}
+        for child in elem:
+            tag = child.tag.split("}", 1)[-1].strip()
+            text = "".join(child.itertext()).strip()
+            if tag and text and tag not in fields:
+                fields[tag] = text
+        if "許可證字號" in fields:
+            records.append(fields)
+    return records
+
+
 def load_records(blob: bytes) -> list[dict]:
-    """自動辨識 zip / json / csv。"""
+    """自動辨識 zip（含 json/csv/rdf/xml）/ json / csv / rdf。"""
     if blob[:2] == b"PK":
         with zipfile.ZipFile(io.BytesIO(blob)) as z:
-            names = z.namelist()
-            name = next(
-                (n for n in names if not n.endswith("/") and n.lower().endswith((".json", ".csv"))),
+            names = [n for n in z.namelist() if not n.endswith("/")]
+            target = next(
+                (n for n in names if n.lower().endswith((".json", ".csv", ".rdf", ".xml"))),
                 None,
             )
-            if not name:
-                raise ValueError(f"ZIP 內找不到 .json 或 .csv 檔，實際內容：{names}")
-            return load_records(z.read(name))
+            if not target:
+                raise ValueError(f"ZIP 內找不到支援的資料檔（.json/.csv/.rdf/.xml），實際內容：{names}")
+            return load_records(z.read(target))
     text = _decode(blob).lstrip()
+    if text.startswith("<?xml") or text.startswith("<rdf") or "<RDF" in text[:200]:
+        return _parse_rdf_records(blob)
     if text.startswith(("[", "{")):
         data = json.loads(text)
         return data if isinstance(data, list) else next(v for v in data.values() if isinstance(v, list))
     return list(csv.DictReader(io.StringIO(text)))
-
 
 
 def build(records: list[dict], db_path: Path) -> int:
