@@ -1,0 +1,63 @@
+a,b,severity,effect,advice
+warfarin,@NSAID,嚴重,出血風險大增（尤其腸胃道出血）,避免併用；止痛請先問醫師或藥師，通常優先考慮乙醯胺酚
+warfarin,@ANTIPLATELET,嚴重,出血風險增加,除非醫師刻意開立，否則不要併用，並需密切追蹤
+warfarin,amiodarone,嚴重,抗凝血效果（INR）上升而增加出血風險,需密切監測 INR，通常需調整劑量
+warfarin,@AZOLE,嚴重,抗黴菌藥使 warfarin 代謝變慢，INR 上升,需密切監測 INR 並由醫師調整劑量
+warfarin,metronidazole,嚴重,INR 上升而增加出血風險,需監測 INR，必要時調整 warfarin 劑量
+warfarin,sulfamethoxazole,嚴重,INR 上升而增加出血風險,需監測 INR，必要時調整 warfarin 劑量
+warfarin,@MACROLIDE,中度,INR 可能上升,使用期間需追蹤 INR
+warfarin,acetaminophen,注意,長期或高劑量使用可能使 INR 上升,短期少量通常可接受，長期使用請讓醫師知道
+@DOAC,@NSAID,嚴重,出血風險增加,避免併用，請先詢問醫師或藥師
+@DOAC,@ANTIPLATELET,嚴重,出血風險增加,需由醫師評估是否必要併用
+@ACEI,@POTASSIUM_SPARING,嚴重,血鉀過高（可能引起心律不整）,需定期抽血監測血鉀
+@ARB,@POTASSIUM_SPARING,嚴重,血鉀過高（可能引起心律不整）,需定期抽血監測血鉀
+@ACEI,potassium chloride,中度,血鉀過高,避免自行補充鉀，需監測血鉀
+@ARB,potassium chloride,中度,血鉀過高,避免自行補充鉀，需監測血鉀
+@POTASSIUM_SPARING,potassium chloride,嚴重,血鉀過高,通常避免併用
+@ACEI,@ARB,中度,同時阻斷腎素系統，腎功能受損、高血鉀與低血壓風險增加,一般不建議併用，請讓醫師確認
+@ACEI,@NSAID,中度,降血壓效果變差，腎功能惡化風險增加（脫水、年長者更明顯）,盡量短期使用並多喝水，有腎臟問題請先問醫師
+@ARB,@NSAID,中度,降血壓效果變差，腎功能惡化風險增加（脫水、年長者更明顯）,盡量短期使用並多喝水，有腎臟問題請先問醫師
+@NSAID,@CORTICOSTEROID,中度,胃潰瘍與出血風險上升,需保護胃部，使用時間盡量縮短
+@NSAID,@SSRI_SNRI,中度,腸胃道出血風險上升,有胃潰瘍或出血史者請先問醫師
+@NSAID,methotrexate,嚴重,methotrexate 排除變慢而中毒,避免併用，需由醫師評估
+methotrexate,sulfamethoxazole,嚴重,骨髓抑制風險增加,避免併用
+@NSAID,lithium,嚴重,鋰濃度上升而中毒,需監測血中鋰濃度或避免併用
+lithium,@ACEI,嚴重,鋰濃度上升而中毒,需監測血中鋰濃度
+lithium,@ARB,嚴重,鋰濃度上升而中毒,需監測血中鋰濃度
+lithium,@THIAZIDE,嚴重,鋰濃度上升而中毒,需監測血中鋰濃度或避免併用
+@NITRATE,@PDE5,禁忌,血壓可能急遽下降，有生命危險,絕對不可併用，兩者使用需間隔足夠時間，請依醫囑
+@PDE5,@ALPHA_BLOCKER,中度,姿勢性低血壓（站起來頭暈、昏倒）,需由醫師調整劑量與服藥間隔
+@SSRI_SNRI,tramadol,嚴重,血清素症候群與癲癇風險增加,避免併用，需由醫師評估
+@SSRI_SNRI,linezolid,嚴重,血清素症候群風險,避免併用
+@SSRI_SNRI,@MAOI,禁忌,血清素症候群，可能危及生命,不可併用，停藥需間隔足夠時間
+@SSRI_SNRI,dextromethorphan,中度,血清素症候群風險（部分抗憂鬱藥也會使右美沙芬濃度上升）,服用抗憂鬱藥期間使用含 dextromethorphan 的止咳藥前請先問藥師
+@BENZO_SEDATIVE,@OPIOID,嚴重,嚴重嗜睡、呼吸抑制，甚至昏迷,避免併用；必須併用時需醫師密切監督
+@OPIOID,@GABAPENTINOID,中度,呼吸抑制與鎮靜風險增加,需由醫師評估劑量，避免開車與飲酒
+@BENZO_SEDATIVE,@FIRST_GEN_ANTIHISTAMINE,注意,嗜睡與反應變慢加重,避免開車或操作機械
+@QUINOLONE,@ANTACID_CATION,中度,鈣、鎂、鋁、鐵、鋅會與抗生素結合，使吸收大幅下降,需錯開服藥時間（常見建議：喹諾酮前 2 小時或後 6 小時，請依藥師指示）
+@QUINOLONE,@CORTICOSTEROID,中度,肌腱炎與肌腱斷裂風險增加,若出現肌腱疼痛請立即停藥就醫
+@QUINOLONE,@NSAID,中度,中樞神經刺激與痙攣風險增加,有癲癇史者請特別留意
+ciprofloxacin,tizanidine,禁忌,tizanidine 濃度大增，造成嚴重低血壓與嗜睡,不可併用
+fluvoxamine,tizanidine,禁忌,tizanidine 濃度大增，造成嚴重低血壓與嗜睡,不可併用
+@QUINOLONE,theophylline,中度,茶鹼濃度上升而中毒（噁心、心悸、痙攣）,需監測茶鹼濃度或調整劑量
+levothyroxine,@ANTACID_CATION,中度,甲狀腺素吸收下降，藥效變差,甲狀腺素需空腹服用，並與鈣、鐵、鎂、鋁等間隔至少 4 小時
+clopidogrel,omeprazole,中度,clopidogrel 的活化被減弱，抗血小板效果下降,通常改用 pantoprazole 等影響較小的藥物，請詢問醫師
+clopidogrel,esomeprazole,中度,clopidogrel 的活化被減弱，抗血小板效果下降,通常改用 pantoprazole 等影響較小的藥物，請詢問醫師
+digoxin,amiodarone,嚴重,digoxin 濃度上升而中毒,需監測血中濃度，通常需減量
+digoxin,verapamil,嚴重,digoxin 濃度上升而中毒,需監測血中濃度，通常需減量
+digoxin,clarithromycin,嚴重,digoxin 濃度上升而中毒,需監測血中濃度，通常需減量
+@BETA_BLOCKER,@NON_DHP_CCB,嚴重,心跳過慢、房室傳導阻滯與低血壓,需由醫師評估並密切監測心跳與血壓
+simvastatin,clarithromycin,禁忌,肌肉病變與橫紋肌溶解風險大增,不可併用，抗生素期間須暫停 simvastatin，請詢問醫師
+simvastatin,erythromycin,禁忌,肌肉病變與橫紋肌溶解風險大增,不可併用，請詢問醫師
+simvastatin,@AZOLE_STRONG,禁忌,肌肉病變與橫紋肌溶解風險大增,不可併用，請詢問醫師
+lovastatin,clarithromycin,禁忌,肌肉病變與橫紋肌溶解風險大增,不可併用，請詢問醫師
+lovastatin,erythromycin,禁忌,肌肉病變與橫紋肌溶解風險大增,不可併用，請詢問醫師
+lovastatin,@AZOLE_STRONG,禁忌,肌肉病變與橫紋肌溶解風險大增,不可併用，請詢問醫師
+atorvastatin,clarithromycin,中度,肌肉病變風險上升,需限制劑量並留意肌肉痠痛，請詢問醫師
+simvastatin,gemfibrozil,嚴重,肌肉病變與橫紋肌溶解風險上升,避免併用
+simvastatin,amlodipine,注意,simvastatin 血中濃度上升，劑量有上限,請確認 simvastatin 每日劑量不超過醫師規定的上限
+simvastatin,diltiazem,中度,肌肉病變風險上升，simvastatin 劑量有上限,請確認 simvastatin 劑量，留意肌肉痠痛
+simvastatin,verapamil,中度,肌肉病變風險上升，simvastatin 劑量有上限,請確認 simvastatin 劑量，留意肌肉痠痛
+colchicine,clarithromycin,嚴重,秋水仙素中毒風險,避免併用或由醫師大幅減量
+allopurinol,azathioprine,嚴重,azathioprine 毒性（骨髓抑制）增加,需由醫師減量並抽血追蹤
+@SULFONYLUREA,fluconazole,中度,低血糖風險增加,留意低血糖症狀（冒冷汗、心悸、手抖），並監測血糖

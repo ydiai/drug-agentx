@@ -1,0 +1,49 @@
+ingredient,aliases,timing,caution
+acetaminophen,乙醯胺酚|普拿疼|撲熱息痛|paracetamol|panadol,飯前飯後皆可,肝病或長期喝酒者請先問醫師；許多感冒藥也含此成分，要避免重複吃；每日總量請遵照藥袋或藥師指示
+ibuprofen,布洛芬|依普芬,飯後或隨餐,有胃潰瘍、腎功能不全、氣喘（對止痛藥過敏）、懷孕後期者避免；空腹吃容易傷胃
+diclofenac,待克菲那|扶他林|voltaren,飯後,有胃潰瘍、腎功能不全、心血管疾病者需特別小心；懷孕後期避免
+naproxen,萘普生,飯後或隨餐,有胃潰瘍、腎功能不全者避免；懷孕後期避免
+celecoxib,希樂葆|celebrex,隨餐或飯後,對磺胺類（sulfa）過敏者避免；有心血管疾病者需小心
+mefenamic acid,美芬那酸,飯後,有胃潰瘍者避免；不建議連續使用超過一週
+aspirin,阿斯匹靈|阿司匹林|acetylsalicylic acid,飯後（腸溶錠請看藥袋指示）,有胃潰瘍、出血傾向者避免；兒童或青少年病毒感染（流感、水痘）時不可使用；懷孕後期避免
+amoxicillin,安莫西林|阿莫西林,飯前飯後皆可（飯後可減少腸胃不適）,對盤尼西林過敏者禁用；請依醫囑吃完整個療程
+amoxicillin and clavulanate,安滅菌|augmentin|clavulanate,隨餐開始吃,對盤尼西林過敏者禁用；肝功能異常者請告知醫師
+cephalexin,頭孢氨苄|cephalexin,飯前飯後皆可,對頭孢子菌素或盤尼西林嚴重過敏者請先告知醫師
+azithromycin,阿奇黴素|zithromax,依劑型而異：膠囊建議空腹（餐前 1 小時或餐後 2 小時），錠劑可隨餐,肝功能異常、心律不整（QT 延長）者請先告知醫師
+clarithromycin,克拉黴素|clarithromycin,飯前飯後皆可,交互作用很多（尤其他汀類、抗凝血劑），就診時請完整告知所有用藥
+ciprofloxacin,環丙沙星|cipro,空腹或隨餐皆可，但不要與牛奶、鈣片、鐵劑、制酸劑一起吃,有肌腱炎病史、重症肌無力者避免；服藥期間若肌腱疼痛請停藥就醫
+levofloxacin,左氧氟沙星|cravit|可樂必妥,空腹或隨餐皆可，但不要與鈣、鎂、鋁、鐵劑一起吃,有肌腱炎病史、重症肌無力者避免；服藥期間若肌腱疼痛請停藥就醫
+metformin,二甲雙胍|庫魯化|glucophage,隨餐或飯後,腎功能不佳、嚴重脫水、酒精過量者避免；做含碘顯影劑檢查前後請先問醫師是否需停藥
+glimepiride,瑪爾胰|amaryl|格列美脲,早餐前後（隨第一餐），沒吃飯就不要吃,吃了沒吃東西容易低血糖；請隨身備糖果
+gliclazide,達美康|diamicron,隨餐,吃了沒吃東西容易低血糖
+amlodipine,脈優|norvasc|氨氯地平,飯前飯後皆可,可能腳踝水腫；與 simvastatin 併用時 simvastatin 有劑量上限
+losartan,科素亞|cozaar|氯沙坦,飯前飯後皆可,懷孕期間禁用；血鉀過高者避免
+valsartan,得安穩|diovan|纈沙坦,飯前飯後皆可,懷孕期間禁用
+enalapril,依那普利,飯前飯後皆可,懷孕期間禁用；曾發生血管性水腫者禁用；可能引起乾咳
+ramipril,雷米普利|tritace,飯前飯後皆可,懷孕期間禁用；曾發生血管性水腫者禁用；可能引起乾咳
+atorvastatin,立普妥|lipitor|阿托伐他汀,一天中固定時間即可（與餐無關）,活動性肝病、懷孕與哺乳期禁用；若出現不明原因肌肉痠痛無力請回診
+simvastatin,辛伐他汀|zocor,睡前（晚上）服用,活動性肝病、懷孕與哺乳期禁用；不要與葡萄柚汁大量併用；若出現不明原因肌肉痠痛無力請回診
+rosuvastatin,冠脂妥|crestor|瑞舒伐他汀,一天中固定時間即可（與餐無關）,活動性肝病、懷孕與哺乳期禁用；若出現不明原因肌肉痠痛無力請回診
+omeprazole,奧美拉唑|losec,早餐前 30 至 60 分鐘,長期使用請讓醫師定期評估；腸溶膠囊不可嚼碎
+esomeprazole,耐適恩|nexium|埃索美拉唑,餐前 30 至 60 分鐘,長期使用請讓醫師定期評估
+lansoprazole,蘭索拉唑|takepron|泰克胃通,餐前 30 分鐘,長期使用請讓醫師定期評估
+pantoprazole,潘妥洛克|pantoloc|泮托拉唑,早餐前 30 至 60 分鐘，整顆吞服,長期使用請讓醫師定期評估；腸溶錠不可磨碎
+famotidine,法莫替丁|pepcid,飯前飯後皆可,腎功能不佳者需調整劑量
+levothyroxine,甲狀腺素|synthroid,空腹，早餐前 30 至 60 分鐘用開水吞服,與鈣片、鐵劑、制酸劑至少間隔 4 小時；心臟病患者請遵照醫師的劑量
+alendronate,福善美|fosamax|阿崙膦酸,早上空腹，用一整杯白開水吞服，吃完 30 分鐘內不可躺下也不可進食,食道狹窄或無法直立 30 分鐘者禁用；低血鈣者禁用
+warfarin,可邁丁|coumadin|華法林,每天固定時間（通常晚上），與餐無關,需定期抽血追蹤 INR；飲食中維他命 K（深綠色蔬菜）攝取量要保持穩定；任何新增藥物或保健食品都要先問醫師或藥師
+prednisolone,潑尼松龍|prednisone,飯後（通常早上）,不可自行突然停藥；糖尿病、胃潰瘍、感染者請告知醫師
+cetirizine,西替利嗪|zyrtec,飯前飯後皆可,可能嗜睡，服藥後避免開車或操作機械
+loratadine,氯雷他定|claritin|開瑞坦,飯前飯後皆可,一般嗜睡較少，但仍需留意個人反應
+chlorpheniramine,氯菲安命|ctm|馬來酸氯苯那敏,飯後,容易嗜睡；青光眼、前列腺肥大、排尿困難者避免；服藥後避免開車或操作機械
+dextromethorphan,右美沙芬|dextromethorphan hbr,飯前飯後皆可,服用抗憂鬱藥（SSRI/SNRI）者使用前請先問藥師
+pseudoephedrine,假麻黃鹼|偽麻黃鹼,飯前飯後皆可；避免睡前服用以免失眠,高血壓、心臟病、甲狀腺亢進、青光眼、前列腺肥大者避免
+domperidone,多潘立酮|motilium,飯前 15 至 30 分鐘,有心律不整（QT 延長）者避免
+metoclopramide,滅吐靈|primperan|胃復安,飯前 30 分鐘,不建議長期使用；可能引起不自主動作或躁動
+tamsulosin,坦洛新|harnalidge|哈樂,飯後 30 分鐘,可能站起來頭暈；白內障手術前請告知眼科醫師
+zolpidem,史蒂諾斯|stilnox|唑吡坦,睡前立即服用，空腹效果較好，服藥後直接上床,可能有夢遊或隔天嗜睡；服藥後不可開車；請勿與酒精併用
+sildenafil,威而鋼|viagra|西地那非,空腹吸收較快；高油脂餐後效果較慢,正在使用硝酸鹽類（如舌下含片）者絕對禁用
+spironolactone,安體舒通|aldactone|螺內酯,隨餐,需定期監測血鉀；與 ACEI/ARB 併用要特別留意血鉀過高
+furosemide,呋塞米|lasix,早上服用（避免夜間頻尿）,注意脫水與低血鉀；多喝水之前請先依醫師的水分建議
+allopurinol,別嘌醇|zyloric,飯後,服藥期間若出現皮疹請立即停藥就醫；急性痛風發作期間不宜開始使用
+bisacodyl,比沙可啶|dulcolax|樂可舒,睡前或依藥袋指示；腸溶錠不要與牛奶、制酸劑同服,不可嚼碎或磨粉；腹痛、不明原因腹瀉者避免
