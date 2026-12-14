@@ -88,6 +88,25 @@ TOOLS = [
 ]
 
 
+def _sanitize_history(raw_history: list[dict]) -> list[dict]:
+    cleaned: list[dict] = []
+    for item in raw_history:
+        role = item.get("role")
+        content = item.get("content")
+        if role in ("user", "assistant") and isinstance(content, str):
+            cleaned.append({"role": role, "content": content})
+    return cleaned
+
+
+def _parse_tool_args(raw_args: str | None, fn_name: str) -> dict:
+    try:
+        parsed = json.loads(raw_args or "{}")
+        return parsed if isinstance(parsed, dict) else {}
+    except json.JSONDecodeError:
+        log.warning("invalid tool arguments for %s: %s", fn_name, raw_args)
+        return {}
+
+
 class Assistant:
     def __init__(self, db: DrugDB):
         self.db = db
@@ -107,8 +126,13 @@ class Assistant:
         return res
 
     def run_tool(self, name: str, args: dict, style: str) -> str:
+        if not isinstance(args, dict):
+            args = {}
         if name == "search_by_symptom":
-            rows = self.db.search_indication(args.get("terms", []), limit=8)
+            terms = args.get("terms", [])
+            if not isinstance(terms, list):
+                terms = []
+            rows = self.db.search_indication([str(t) for t in terms], limit=8)
             if not rows:
                 return "資料庫中查無符合的藥品。請建議使用者描述得更具體，或直接就醫/詢問藥師。"
             return json.dumps(
@@ -125,10 +149,13 @@ class Assistant:
                 ensure_ascii=False,
             )
         if name == "get_drug_card":
-            d = self.db.resolve(args.get("name", ""))
+            raw_name = args.get("name", "")
+            d = self.db.resolve(str(raw_name)) if raw_name is not None else None
             return drug_card(d, style) if d else "查無此藥。可能是拼字不同，請使用者提供藥袋照片或完整名稱。"
         if name == "compare_drugs":
-            return compare_text(self.compare(args.get("names", [])), style)
+            raw_names = args.get("names", [])
+            names = [str(x) for x in raw_names] if isinstance(raw_names, list) else []
+            return compare_text(self.compare(names), style)
         return f"未知工具 {name}"
 
     # ------------ Agent 迴圈 ------------
@@ -137,63 +164,61 @@ class Assistant:
         client = Groq(api_key=s.groq_api_key)
         messages: list[dict] = (
             [{"role": "system", "content": SYSTEM_PROMPT}]
-            + store.history(uid)
+            + _sanitize_history(store.history(uid))
             + [{"role": "user", "content": text}]
         )
         reply = ""
-        for _ in range(6):
-            resp = client.chat.completions.create(
-                model=s.model,
-                max_tokens=1500,
-                messages=messages,
-                tools=TOOLS,
-                tool_choice="auto",
-            )
-            msg = resp.choices[0].message
-            tool_calls = msg.tool_calls or []
-            if not tool_calls:
-                reply = (msg.content or "").strip()
-                break
+        try:
+            for _ in range(6):
+                resp = client.chat.completions.create(
+                    model=s.model,
+                    max_tokens=1500,
+                    messages=messages,
+                    tools=TOOLS,
+                    tool_choice="auto",
+                )
+                msg = resp.choices[0].message
+                tool_calls = msg.tool_calls or []
+                if not tool_calls:
+                    reply = (msg.content or "").strip()
+                    break
 
-            messages.append(
-                {
-                    "role": "assistant",
-                    "content": msg.content or "",
-                    "tool_calls": [
-                        {
-                            "id": tc.id,
-                            "type": "function",
-                            "function": {
-                                "name": tc.function.name,
-                                "arguments": tc.function.arguments,
-                            },
-                        }
-                        for tc in tool_calls
-                    ],
-                }
-            )
-
-            for tc in tool_calls:
-                fn_name = tc.function.name
-                try:
-                    args = json.loads(tc.function.arguments or "{}")
-                    if not isinstance(args, dict):
-                        args = {}
-                except json.JSONDecodeError:
-                    log.warning("invalid tool arguments for %s: %s", fn_name, tc.function.arguments)
-                    args = {}
-                try:
-                    out = self.run_tool(fn_name, args, style)
-                except Exception:  # 工具錯誤不能讓整個對話掛掉
-                    log.exception("tool %s failed", fn_name)
-                    out = "工具執行失敗，請稍後再試。"
                 messages.append(
                     {
-                        "role": "tool",
-                        "tool_call_id": tc.id,
-                        "content": out,
+                        "role": "assistant",
+                        "content": msg.content or "",
+                        "tool_calls": [
+                            {
+                                "id": tc.id,
+                                "type": "function",
+                                "function": {
+                                    "name": tc.function.name,
+                                    "arguments": tc.function.arguments,
+                                },
+                            }
+                            for tc in tool_calls
+                        ],
                     }
                 )
+
+                for tc in tool_calls:
+                    fn_name = tc.function.name
+                    args = _parse_tool_args(tc.function.arguments, fn_name)
+                    try:
+                        out = self.run_tool(fn_name, args, style)
+                    except Exception:  # 工具錯誤不能讓整個對話掛掉
+                        log.exception("tool %s failed", fn_name)
+                        out = "工具執行失敗，請稍後再試。"
+                    messages.append(
+                        {
+                            "role": "tool",
+                            "tool_call_id": tc.id,
+                            "content": out,
+                        }
+                    )
+        except Exception:
+            log.exception("groq chat completion failed")
+            return "抱歉，AI 服務目前忙碌或連線異常，請稍後再試一次。"
 
         reply = reply or "抱歉，我這次沒有整理出答案，請換個方式再問一次。"
         store.push(uid, "user", text)
